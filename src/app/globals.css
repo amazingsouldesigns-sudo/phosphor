@@ -3,25 +3,308 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #0a0a09;
+  --panel: #101010;
+  --panel-2: #171716;
+  --line: #232322;
+  --line-bright: #343433;
+  --fg: #eceae4;
+  --text: #eceae4;
+  --muted: #8f8d85;
+  --muted-2: #56554f;
+  --up: #41d87d;
+  --down: #ff4d52;
+  --hold: #d8b46a;
+  /* legacy aliases kept so accent = warm white everywhere */
+  --phos: #eceae4;
+  --phos-dim: #3a3a38;
+  --phos-faint: #1c1c1b;
+  --amber: #d8b46a;
+  --red: #ff4d52;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  overflow: hidden;
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+.sans {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* ---- film grain: animated noise over everything, matveyan-style ---- */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -120px;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E");
+  animation: grain 7s steps(10) infinite;
+}
+
+@keyframes grain {
+  0%, 100% { transform: translate(0, 0); }
+  10% { transform: translate(-4%, -6%); }
+  20% { transform: translate(-8%, 3%); }
+  30% { transform: translate(5%, -8%); }
+  40% { transform: translate(-3%, 8%); }
+  50% { transform: translate(-8%, 2%); }
+  60% { transform: translate(7%, 0%); }
+  70% { transform: translate(0%, 6%); }
+  80% { transform: translate(3%, 8%); }
+  90% { transform: translate(-6%, 4%); }
+}
+
+/* ---- light rays falling from the top, very faint ---- */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    conic-gradient(
+      from 180deg at 50% -25%,
+      transparent 38%,
+      rgba(236, 234, 228, 0.05) 42%,
+      transparent 46%,
+      rgba(236, 234, 228, 0.035) 52%,
+      transparent 56%,
+      rgba(236, 234, 228, 0.05) 61%,
+      transparent 65%
+    ),
+    radial-gradient(55% 42% at 50% -12%, rgba(236, 234, 228, 0.07), transparent 70%);
+}
+
+::selection {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-bright);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-2);
+}
+
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.caret::after {
+  content: "▊";
+  color: var(--fg);
+  animation: blink 1.1s step-end infinite;
+  margin-left: 2px;
+}
+
+/* ---- content reveal: fade + rise + de-blur ---- */
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(16px); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.flicker-in {
+  animation: reveal 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* ---- chromatic-aberration glitch on hover ---- */
+@keyframes glitch-jitter {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(0.5px, -0.5px); }
+  50% { transform: translate(-0.5px, 0.5px); }
+  75% { transform: translate(0.5px, 0.5px); }
+}
+.glitchable {
+  transition: text-shadow 0.15s;
+}
+.glitchable:hover {
+  text-shadow:
+    2px 0 rgba(255, 0, 60, 0.55),
+    -2px 0 rgba(0, 240, 255, 0.45);
+  animation: glitch-jitter 0.28s steps(2) infinite;
+}
+
+.glow {
+  text-shadow: 0 0 14px rgba(236, 234, 228, 0.35);
+}
+.glow-red {
+  text-shadow: 0 0 10px rgba(255, 77, 82, 0.45);
+}
+
+.panel {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.panel-title {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+/* corner crosshair "+" marks (drawn by the Corners component) */
+.corner-mark {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  color: var(--muted-2);
+}
+.corner-mark::before,
+.corner-mark::after {
+  content: "";
+  position: absolute;
+  background: currentColor;
+}
+.corner-mark::before {
+  left: 4px;
+  top: 0;
+  width: 1px;
+  height: 9px;
+}
+.corner-mark::after {
+  left: 0;
+  top: 4px;
+  width: 9px;
+  height: 1px;
+}
+
+/* small ⌝ notch on nav items, like the reference header links */
+.notch {
+  position: relative;
+}
+.notch::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -7px;
+  width: 5px;
+  height: 5px;
+  border-top: 1px solid var(--muted-2);
+  border-right: 1px solid var(--muted-2);
+}
+
+/* hover sweep line kept from v1, now white */
+@keyframes sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.sweepable {
+  position: relative;
+  overflow: hidden;
+}
+.sweepable::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(236, 234, 228, 0.7), transparent);
+  transform: translateX(-100%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.sweepable:hover::before {
+  opacity: 0.9;
+  animation: sweep 0.9s ease-out;
+}
+
+/* ---- equalizer icon next to the wordmark ---- */
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.eq i {
+  width: 2px;
+  background: var(--muted);
+  animation: eq-bounce 1.1s ease-in-out infinite;
+}
+@keyframes eq-bounce {
+  0%, 100% { height: 3px; }
+  50% { height: 12px; }
+}
+
+/* ---- floating coin medallions (empty state / boot screen) ---- */
+@keyframes bob {
+  from { transform: translateY(-10px) rotate(-4deg); }
+  to { transform: translateY(12px) rotate(5deg); }
+}
+.coin {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid rgba(236, 234, 228, 0.14);
+  background:
+    radial-gradient(circle at 35% 30%, #1e1e1d, #121211 60%, #0c0c0b);
+  color: rgba(236, 234, 228, 0.4);
+  box-shadow:
+    2px 0 0 rgba(255, 0, 60, 0.12),
+    -2px 0 0 rgba(0, 240, 255, 0.1),
+    0 18px 40px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: bob 6s ease-in-out infinite alternate;
+  user-select: none;
+}
+
+/* ---- bottom ticker tape ---- */
+.marquee {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 36s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.pulse-dot {
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
 }
